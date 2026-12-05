@@ -110,7 +110,7 @@ export default function QuotesGame({ gameState, updateGameState, isMobilePortrai
                             const isRevealed = idx < revealedCount || gameState.complete;
                             if (idx >= revealedCount + 1 && !gameState.complete) return;
                             return (
-                                <div key={idx} className={`text-center px-1 ${theme === "light" ? "text-main bg-white" : "text-alternative-dark bg-[#825230]"} ${isRevealed ? 'bg-opacity-30 w-[90%]' : 'bg-opacity-15'}`}>
+                                <div key={idx} className={`text-center px-1 ${theme === "light" ? "text-main bg-white" : "text-alternative-dark bg-[#825230]"} ${isRevealed ? 'w-[90%]' : ''} bg-opacity-30`}>
                                     {isRevealed ? (
                                         <p className="text-4xl md:text-2xl">{quoteText}</p>
                                     ) : (
