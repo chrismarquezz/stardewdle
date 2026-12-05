@@ -1,18 +1,42 @@
-import { useEffect } from "react";
-import { utcDateString } from "../utils/dateUtils";
+import { useEffect, useRef } from "react";
+import { utcDateString } from "../utils/dateUtils.js";
 
-// Reloads a tab left open across midnight UTC so it picks up the new daily puzzle.
+export function ensureCurrentDay(openedOn) {
+  if (utcDateString() === openedOn) return true;
+  console.log("Midnight UTC passed, reloading...");
+  window.location.reload();
+  return false;
+}
+
+export function watchForDayChange(openedOn) {
+  let reloading = false;
+  const checkDay = () => {
+    if (!reloading && !ensureCurrentDay(openedOn)) {
+      reloading = true;
+    }
+  };
+
+  checkDay();
+  const interval = setInterval(checkDay, 1000);
+  document.addEventListener("visibilitychange", checkDay, true);
+  window.addEventListener("pageshow", checkDay);
+  window.addEventListener("focus", checkDay);
+
+  return () => {
+    clearInterval(interval);
+    document.removeEventListener("visibilitychange", checkDay, true);
+    window.removeEventListener("pageshow", checkDay);
+    window.removeEventListener("focus", checkDay);
+  };
+}
+
+// Keep the entire app, including the landing page, bound to its initial UTC day.
 export function useMidnightRefresh() {
+  const openedOn = useRef(utcDateString()).current;
+
   useEffect(() => {
-    const openedOn = utcDateString();
+    return watchForDayChange(openedOn);
+  }, [openedOn]);
 
-    const interval = setInterval(() => {
-      if (utcDateString() !== openedOn) {
-        console.log("Midnight UTC passed, reloading...");
-        window.location.reload();
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
+  return utcDateString() === openedOn;
 }

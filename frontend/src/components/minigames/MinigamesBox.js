@@ -6,7 +6,7 @@ import { todaysDate, utcDateString } from "../../utils/dateUtils";
 import { playSound } from "../../utils/playSound";
 import { useAuth } from "../../context/AuthContext";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
-import { useMidnightRefresh } from "../../hooks/useMidnightRefresh";
+import { ensureCurrentDay } from "../../hooks/useMidnightRefresh";
 import { useThemedAsset } from "../../hooks/useThemedAsset";
 
 import CookingGame from "./CookingGame";
@@ -182,6 +182,7 @@ export default function MinigamesBox({ isMobilePortrait }) {
     setProgressSyncStatus("syncing");
 
     const synchronizeMinigames = async () => {
+      if (!active || !ensureCurrentDay(todayStr)) return;
       try {
         const ownerRaw = localStorage.getItem(MINIGAME_OWNER_KEY);
         const currentOwner = ownerRaw ? JSON.parse(ownerRaw) : null;
@@ -208,7 +209,7 @@ export default function MinigamesBox({ isMobilePortrait }) {
           todayStr,
           dailyData.correctCrop
         );
-        if (!active) return;
+        if (!active || !ensureCurrentDay(todayStr)) return;
 
         const latestDayProgress = progress.latestDayProgress?.date === todayStr
           ? progress.latestDayProgress
@@ -273,10 +274,11 @@ export default function MinigamesBox({ isMobilePortrait }) {
     let active = true;
     setProgressSyncStatus("syncing");
     const syncCompletedMinigames = async () => {
+      if (!ensureCurrentDay(todayStr)) return;
       try {
         const { saveCompletedMinigames } = await import("../../services/progressStore");
         const result = await saveCompletedMinigames(user.uid, todayStr, minigames);
-        if (!active) return;
+        if (!active || !ensureCurrentDay(todayStr)) return;
         setAccountId(result.accountId);
         setProgressUserId(user.uid);
         setProgressSyncStatus("synced");
@@ -327,6 +329,7 @@ export default function MinigamesBox({ isMobilePortrait }) {
   useEffect(() => {
     if (allBundlesFinished && !gameData.apiSynced) {
       const recordCompletion = async () => {
+        if (!ensureCurrentDay(todayStr)) return;
         try {
           const response = await fetch(
             import.meta.env.VITE_API_URL + "/bundle-complete",
@@ -339,12 +342,14 @@ export default function MinigamesBox({ isMobilePortrait }) {
 
           if (response.ok) {
             const data = await response.json();
+            if (!ensureCurrentDay(todayStr)) return;
             setGlobalBundleStats({
               attempts: data.newTotal,
               successes: data.newSuccesses ?? 0,
             });
 
             setGameData((prev) => {
+              if (!ensureCurrentDay(todayStr)) return prev;
               const updated = { ...prev, apiSynced: true };
               localStorage.setItem(
                 MINIGAME_DATA_KEY,
@@ -361,8 +366,6 @@ export default function MinigamesBox({ isMobilePortrait }) {
       recordCompletion();
     }
   }, [allBundlesFinished, allBundlesSuccessful, gameData.apiSynced]);
-
-  useMidnightRefresh();
 
   const [helpSeen, setHelpSeen] = useLocalStorage(
     HELP_SEEN_KEY,
@@ -439,6 +442,7 @@ export default function MinigamesBox({ isMobilePortrait }) {
 
   const updateGameState = (gameName, newState) => {
     setGameData((prev) => {
+      if (!ensureCurrentDay(todayStr)) return prev;
       const updated = { ...prev, [gameName]: newState };
       localStorage.setItem(MINIGAME_DATA_KEY, JSON.stringify(updated));
       return updated;
@@ -447,6 +451,7 @@ export default function MinigamesBox({ isMobilePortrait }) {
 
   const markAnimationSeen = (gameName) => {
     setGameData((prev) => {
+      if (!ensureCurrentDay(todayStr)) return prev;
       const updated = {
         ...prev,
         [gameName]: { ...prev[gameName], animationSeen: true },

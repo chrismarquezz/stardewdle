@@ -1,4 +1,5 @@
 import { isFullCropMatch } from "../utils/cropCompare";
+import { utcDateString } from "../utils/dateUtils";
 import {
   applyResultToStats,
   DEFAULT_STATS,
@@ -94,6 +95,9 @@ function readDailyResult(today, correctCrop, uid, stats) {
 
 export async function initializeAccountProgress(uid, today, correctCrop) {
   const existing = await getAccountProgress(uid, today);
+  if (utcDateString() !== today) {
+    throw new Error("The UTC day changed while account progress was loading.");
+  }
   if (existing?.latestDayProgress?.date > today
     || (existing?.latestDayProgress?.date === today && existing.latestDayProgress.minigames)) {
     return { ...existing, created: false };

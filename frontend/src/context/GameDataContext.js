@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState, useEffect } from "react";
+import { useMidnightRefresh } from "../hooks/useMidnightRefresh";
 
 const GameDataContext = createContext();
 const MOST_RECENT_UPDATE = "2026-11-26T00:00:00Z";
@@ -105,6 +106,9 @@ if (!/^\/debug\/?$/i.test(window.location.pathname)) {
 }
 
 export const GameDataProvider = ({ children }) => {
+    // The provider can mount after midnight without a new module import, e.g. from /debug.
+    useState(resetDailyStorageIfNeeded);
+    const isCurrentDay = useMidnightRefresh();
     const [crops, setCrops] = useState([]);
     const [cooking, setCooking] = useState([]);
     const [minerals, setMinerals] = useState([]);
@@ -288,7 +292,7 @@ export const GameDataProvider = ({ children }) => {
                 handleOpenUpdates
             }}
         >
-            {children}
+            {isCurrentDay ? children : null}
         </GameDataContext.Provider>
     );
 };

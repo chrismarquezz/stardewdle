@@ -8,8 +8,8 @@ import { todaysDate, utcDateString } from "../../utils/dateUtils";
 import { playSound } from "../../utils/playSound";
 import { GUESSES_BACKGROUND } from "../../utils/gameAssets";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
+import { ensureCurrentDay } from "../../hooks/useMidnightRefresh";
 import { useThemedAsset } from "../../hooks/useThemedAsset";
-import { useMidnightRefresh } from "../../hooks/useMidnightRefresh";
 import { isFullCropMatch, seasonSet } from "../../utils/cropCompare";
 import { serializeDailyGuesses } from "../../services/latestDayProgress";
 
@@ -236,6 +236,7 @@ export default function GameBox({ isMobilePortrait }) {
     setProgressSyncStatus("syncing");
 
     const synchronizeProgress = async () => {
+      if (!ensureCurrentDay(todayStr)) return;
       let syncStage = "initialize account progress";
       try {
         const [
@@ -246,6 +247,7 @@ export default function GameBox({ isMobilePortrait }) {
           import("../../services/progressStore"),
         ]);
         let progress = await initializeAccountProgress(user.uid, todayStr, correctCrop);
+        if (!ensureCurrentDay(todayStr)) return;
         if (active) setAccountId(progress.accountId);
         let pendingResets = readPendingResets();
         const accountResets = pendingResets
@@ -255,6 +257,7 @@ export default function GameBox({ isMobilePortrait }) {
         syncStage = "apply pending daily resets";
         for (const entry of accountResets) {
           const reset = await undoDailyResult(user.uid, entry.date, entry.streakOverride);
+          if (!ensureCurrentDay(todayStr)) return;
           pendingResets = pendingResets.filter((saved) =>
             saved.uid !== entry.uid || saved.date !== entry.date
           );
@@ -317,6 +320,7 @@ export default function GameBox({ isMobilePortrait }) {
             guesses: entry.guesses,
             previousStats: entry.previousStats,
           });
+          if (!ensureCurrentDay(todayStr)) return;
           progress = {
             ...progress,
             stats: recorded.stats,
@@ -341,6 +345,7 @@ export default function GameBox({ isMobilePortrait }) {
               ...localResult,
               previousStats: progress.stats,
             });
+            if (!active || !ensureCurrentDay(todayStr)) return;
             progress = {
               ...progress,
               stats: recorded.stats,
@@ -488,6 +493,7 @@ export default function GameBox({ isMobilePortrait }) {
         ...result,
         previousStats,
       });
+      if (!ensureCurrentDay(todayStr)) return;
       syncStage = "clear the pending daily result";
       const remaining = readPendingProgress().filter((entry) =>
         entry.uid !== user.uid || entry.date !== todayStr
@@ -508,8 +514,6 @@ export default function GameBox({ isMobilePortrait }) {
       setProgressSyncStatus("error", message);
     }
   };
-
-  useMidnightRefresh();
 
   useEffect(() => {
     const hasSeenHelpModal = localStorage.getItem(
