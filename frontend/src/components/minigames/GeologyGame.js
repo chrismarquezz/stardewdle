@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useGameData } from "../../context/GameDataContext";
 import { useTheme } from "../../context/ThemeContext";
 import { formatName } from "../../utils/formatString";
@@ -44,6 +44,7 @@ export default function GeologyGame({ gameState, updateGameState, isMobilePortra
     const [showPicker, setShowPicker] = useState(false);
     const [showIcons, setShowIcons] = useState(false);
     const [activeTab, setActiveTab] = useState('A-C');
+    const pickerListRef = useRef(null);
 
 
     if (!targetItem) return null;
@@ -286,7 +287,10 @@ export default function GeologyGame({ gameState, updateGameState, isMobilePortra
                                     {ALPHABET_GROUPS.map(group => (
                                         <button
                                             key={group.label}
-                                            onClick={() => setActiveTab(group.label)}
+                                            onClick={() => {
+                                                setActiveTab(group.label);
+                                                if (pickerListRef.current) pickerListRef.current.scrollTop = 0;
+                                            }}
                                             className={`h-12 w-12 transition-colors bg-no-repeat bg-contain bg-center
                                             ${activeTab === group.label ? "brightness-150 pointer-events-none" : "hover:brightness-125 clickable"}`}
                                             style={{ backgroundImage: `url('${buttonBaseBackground}')` }}
@@ -307,7 +311,7 @@ export default function GeologyGame({ gameState, updateGameState, isMobilePortra
                                         isMobilePortrait={isMobilePortrait}
                                     />
                                 </div>
-                                <div className={`overflow-y-auto overflow-x-hidden flex-1 p-2 ${scrollbarStyles}`}>
+                                <div ref={pickerListRef} className={`overflow-y-auto overflow-x-hidden flex-1 p-2 ${scrollbarStyles}`}>
                                     <div className={`flex flex-wrap gap-2 justify-center items-center px-2`}>
                                         {filteredMinerals.map(item => (
                                             <button
